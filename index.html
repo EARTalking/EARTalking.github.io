@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EARTalking: End-to-end GPT-style Autoregressive Talking Head Synthesis with Frame-wise Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:wght@400;500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --text: #2b2b2b;
+    --muted: #6a6a6a;
+    --link: #3273dc;
+    --link-hover: #1f5fb8;
+    --rule: #e5e7eb;
+    --row-best: #eef4ff;
+    --bg: #ffffff;
+    --max-w: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Google Sans", "Noto Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { color: var(--link-hover); text-decoration: underline; }
+
+  .container {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 72px 24px 32px;
+    text-align: center;
+  }
+  .hero h1 {
+    font-family: "Google Sans", "Noto Sans", sans-serif;
+    font-weight: 700;
+    font-size: clamp(28px, 4.2vw, 42px);
+    line-height: 1.2;
+    margin: 0 0 28px;
+    letter-spacing: -0.01em;
+    color: #1f1f1f;
+  }
+  .authors {
+    font-size: 18px;
+    margin: 0 auto 12px;
+    max-width: 820px;
+    color: var(--text);
+  }
+  .authors .author { margin: 0 6px; white-space: nowrap; }
+  .authors sup { color: var(--link); font-weight: 500; }
+  .affiliations {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 820px;
+    margin: 0 auto 8px;
+  }
+  .affiliations sup { color: var(--link); margin-right: 2px; }
+  .corresp {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  /* Sections */
+  section {
+    padding: 40px 0;
+  }
+  section + section { border-top: 1px solid var(--rule); }
+  .hero-video { padding-top: 8px; padding-bottom: 48px; border-top: 0 !important; }
+  .hero + .hero-video { border-top: 0; }
+  .video-caption {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin: 12px 0 0;
+    font-style: italic;
+  }
+  h2 {
+    font-family: "Google Sans", "Noto Sans", sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    color: #1f1f1f;
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+  .narrow {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .abstract p {
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  /* Video */
+  .video-wrap {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  video {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    background: #000;
+  }
+
+  /* Framework figure */
+  .figure {
+    text-align: center;
+  }
+  .figure img {
+    width: 100%;
+    max-width: 1100px;
+    height: auto;
+    border-radius: 4px;
+  }
+  .figure .switch {
+    display: inline-flex;
+    gap: 0;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 4px;
+    margin: 0 auto 18px;
+    background: #fafafa;
+  }
+  .figure .switch button {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 6px 16px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--muted);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .figure .switch button.active {
+    background: var(--link);
+    color: #fff;
+  }
+  .figure figcaption {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 14px;
+    text-align: left;
+    max-width: 860px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.55;
+  }
+  .pdf-frame {
+    width: 100%;
+    max-width: 1100px;
+    height: 680px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    margin: 0 auto;
+    display: block;
+  }
+  .hidden { display: none !important; }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 0 auto;
+    max-width: 720px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    text-align: center;
+    border-top: 2px solid #2b2b2b;
+    border-bottom: 1px solid #2b2b2b;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: #1f1f1f;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--rule);
+  }
+  tbody td:first-child { text-align: left; }
+  tbody tr:last-child td { border-bottom: 2px solid #2b2b2b; }
+  tr.best { background: var(--row-best); }
+  tr.best td { font-weight: 600; }
+  .arrow { color: var(--muted); font-size: 0.9em; margin-left: 2px; }
+
+  .findings {
+    max-width: 880px;
+    margin: 24px auto 0;
+    padding-left: 0;
+    list-style: none;
+  }
+  .findings li {
+    padding: 10px 0 10px 18px;
+    border-bottom: 1px solid var(--rule);
+    position: relative;
+  }
+  .findings li:last-child { border-bottom: 0; }
+  .findings li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--link);
+  }
+  .findings strong { color: #1f1f1f; }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 32px 24px 48px;
+    border-top: 1px solid var(--rule);
+  }
+
+  @media (max-width: 640px) {
+    .hero { padding: 48px 20px 24px; }
+    section { padding: 32px 0; }
+    .pdf-frame { height: 420px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <h1>EARTalking: End-to-end GPT-style Autoregressive<br/>Talking Head Synthesis with Frame-wise Control</h1>
+    <p class="authors">
+      <span class="author">Yuzhe Weng<sup>1,3</sup></span>
+      <span class="author">Haotian Wang<sup>1,3</sup></span>
+      <span class="author">Yuanhong Yu<sup>2</sup></span>
+      <span class="author">Jun Du<sup>1,*</sup></span>
+      <span class="author">Xiaoyan Wu<sup>3</sup></span>
+      <span class="author">Shan He<sup>3</sup></span>
+      <span class="author">Haoran Xu<sup>3</sup></span>
+    </p>
+    <p class="affiliations">
+      <sup>1</sup>University of Science and Technology of China &nbsp;·&nbsp;
+      <sup>2</sup>Zhejiang University &nbsp;·&nbsp;
+      <sup>3</sup>iFLYTEK Research
+    </p>
+    <p class="corresp"><sup>*</sup>Corresponding author</p>
+  </div>
+</header>
+
+<section id="video" class="hero-video">
+  <div class="container">
+    <div class="video-wrap">
+      <video controls preload="metadata" playsinline>
+        <source src="assets/SupplementaryVideo.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <p class="video-caption">Supplementary video.</p>
+    </div>
+  </div>
+</section>
+
+<section id="abstract">
+  <div class="container narrow abstract">
+    <h2>Abstract</h2>
+    <p>
+      Audio-driven talking head generation aims to synthesize vivid videos from static portraits and speech.
+      Existing non-end-to-end autoregressive methods rely on intermediate representations (e.g., 3D Morphable Model),
+      which limits fine-grained expression and realism. End-to-end diffusion approaches rely on frame-wise local attention
+      that restricts the beneficial contribution of audio context to the generation process, while integrating additional
+      temporal controls often significantly increases design complexity. To address these limitations, we propose
+      <strong>EARTalking</strong>, a novel lightweight end-to-end, GPT-style autoregressive model designed for streaming
+      generation. Leveraging the recent success of autoregressive modeling in vision and speech, we present a single,
+      unified architecture that jointly captures spatial and temporal dependencies. Within this framework, we propose a
+      <strong>Frame Condition In-Context</strong> scheme that treats diverse control signals (e.g., audio, motion intensity)
+      as streaming tokens, enabling interactive, frame-level control without the need for complex auxiliary networks.
+      Experiments demonstrate that with a compact size of <strong>0.6B parameters</strong>, EARTalking outperforms numerous
+      existing methods in lip-synchronization and temporal coherence while supporting flexible streaming generation,
+      offering a fresh paradigm for audio-driven video generation.
+    </p>
+  </div>
+</section>
+
+<section id="framework">
+  <div class="container">
+    <h2>Framework</h2>
+    <figure class="figure">
+      <div class="switch" role="tablist" aria-label="Framework figure format">
+        <button type="button" class="active" data-target="png" role="tab" aria-selected="true">PNG</button>
+        <button type="button" data-target="pdf" role="tab" aria-selected="false">PDF</button>
+      </div>
+      <img id="fig-png" src="assets/EARTalkingFramework.png" alt="Overall framework of EARTalking: causal autoregressive pipeline, adaLN sink mechanism, and attention mask strategies." />
+      <iframe id="fig-pdf" class="pdf-frame hidden" src="assets/EARTalkingFramework.pdf" title="EARTalking Framework PDF"></iframe>
+      <figcaption>
+        <strong>Figure 1.</strong> The overall framework of EARTalking (a), illustrating the causal autoregressive pipeline
+        for inference and training, which follows the depicted paradigm for frame-by-frame conditional input and generation.
+        (b) The <em>adaLN sink</em> mechanism, which enhances consistency by anchoring generated frames to the reference frame.
+        (c) Two causal attention mask strategies validated as effective during training.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="ablation">
+  <div class="container">
+    <h2>Ablation Studies</h2>
+    <div class="narrow" style="text-align:center; color:var(--muted); margin-bottom:18px;">
+      Comparison of audio conditioning strategies and autoregressive robustness on HDTF.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>FID <span class="arrow">↓</span></th>
+            <th>FVD <span class="arrow">↓</span></th>
+            <th>Sync-C <span class="arrow">↑</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="best">
+            <td>Ours</td>
+            <td>18.981</td>
+            <td>363.909</td>
+            <td>5.707</td>
+          </tr>
+          <tr>
+            <td>w/o Noise</td>
+            <td>20.643</td>
+            <td>401.354</td>
+            <td>4.277</td>
+          </tr>
+          <tr>
+            <td>w/o adaLN</td>
+            <td>42.298</td>
+            <td>489.197</td>
+            <td>4.067</td>
+          </tr>
+          <tr>
+            <td>w/o Audio-Cache</td>
+            <td>19.136</td>
+            <td>389.641</td>
+            <td>5.329</td>
+          </tr>
+          <tr>
+            <td>Uni-Att</td>
+            <td>18.876</td>
+            <td>410.619</td>
+            <td>5.336</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="findings">
+      <li>
+        <strong>w/o Audio-Cache.</strong> Removing the historical audio cache causes a notable drop in Sync-C,
+        confirming that integrating historical audio context is vital for accurate lip movements.
+      </li>
+      <li>
+        <strong>Uni-Att.</strong> Replacing bidirectional audio–visual attention with visual-to-audio only degrades
+        both FVD and Sync-C, validating the need for mutual audio–visual attention.
+      </li>
+      <li>
+        <strong>w/o adaLN.</strong> Removing the adaLN Sink leads to severe error accumulation — FID more than doubles —
+        showing that the adaLN Sink is essential for identity and appearance consistency.
+      </li>
+      <li>
+        <strong>w/o Noise.</strong> Disabling training-time noise perturbation weakens robustness, indicating that
+        noise injection is critical to the model's self-correction capability.
+      </li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  EARTalking · USTC · iFLYTEK Research
+</footer>
+
+<script>
+  (function () {
+    const buttons = document.querySelectorAll('.figure .switch button');
+    const png = document.getElementById('fig-png');
+    const pdf = document.getElementById('fig-pdf');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        const target = btn.dataset.target;
+        png.classList.toggle('hidden', target !== 'png');
+        pdf.classList.toggle('hidden', target !== 'pdf');
+      });
+    });
+  })();
+</script>
+</body>
+</html>
